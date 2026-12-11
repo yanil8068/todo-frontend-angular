@@ -1,0 +1,178 @@
+<section class="mx-auto max-w-2xl">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Create a New Todo</h1>
+      <p class="mt-1 text-sm text-slate-600">
+        Add a task below. You can edit or delete it anytime on the Manage Todos page.
+      </p>
+    </div>
+
+    <a
+      routerLink="/todos"
+      class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50"
+    >
+      <span>Manage Todos</span>
+      <span
+        class="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700"
+      >
+        {{ todoService.totalCount() }}
+      </span>
+    </a>
+  </div>
+
+  @if (lastCreatedTitle(); as createdTitle) {
+    <div
+      role="status"
+      class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+    >
+      <div class="flex items-center gap-2">
+        <span
+          class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white"
+          aria-hidden="true"
+        >
+          ✓
+        </span>
+        <span>
+          Added <strong class="font-semibold">"{{ createdTitle }}"</strong> to your list.
+        </span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a
+          routerLink="/todos"
+          class="font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
+        >
+          Go to Edit / Delete →
+        </a>
+        <button
+          type="button"
+          (click)="dismissBanner()"
+          aria-label="Dismiss notification"
+          class="rounded p-1 text-emerald-700 hover:bg-emerald-100"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (submitError(); as error) {
+    <div
+      role="alert"
+      class="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+    >
+      {{ error }}
+    </div>
+  }
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="onSubmit()"
+    novalidate
+    class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+  >
+    <div class="space-y-5">
+      <div>
+        <label for="todo-title" class="block text-sm font-medium text-slate-800">
+          Title <span class="text-rose-600">*</span>
+        </label>
+        <input
+          id="todo-title"
+          type="text"
+          formControlName="title"
+          placeholder="e.g., Practice Angular signals and routing"
+          class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+        />
+        @if (titleControl.touched && titleControl.invalid) {
+          <p class="mt-1.5 text-xs text-rose-600">
+            @if (titleControl.hasError('required') || titleControl.hasError('blank')) {
+              Please enter a todo title.
+            } @else if (titleControl.hasError('maxlength')) {
+              Title must be 120 characters or fewer.
+            }
+          </p>
+        }
+      </div>
+
+      <div>
+        <label for="todo-description" class="block text-sm font-medium text-slate-800">
+          Description <span class="font-normal text-slate-400">(optional)</span>
+        </label>
+        <textarea
+          id="todo-description"
+          rows="3"
+          formControlName="description"
+          placeholder="Add extra notes or details..."
+          class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div>
+        <span class="block text-sm font-medium text-slate-800">Priority</span>
+        <div class="mt-2 grid grid-cols-3 gap-3">
+          @for (item of priorities; track item.value) {
+            <label
+              class="flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition"
+              [class.border-indigo-600]="form.controls.priority.value === item.value"
+              [class.bg-indigo-50]="form.controls.priority.value === item.value"
+              [class.text-indigo-700]="form.controls.priority.value === item.value"
+              [class.border-slate-200]="form.controls.priority.value !== item.value"
+              [class.text-slate-700]="form.controls.priority.value !== item.value"
+              [class.hover:bg-slate-50]="form.controls.priority.value !== item.value"
+            >
+              <input
+                type="radio"
+                class="sr-only"
+                formControlName="priority"
+                [value]="item.value"
+              />
+              <span>{{ item.label }}</span>
+            </label>
+          }
+        </div>
+      </div>
+
+      <div>
+        <span class="block text-sm font-medium text-slate-800">Status</span>
+        <div class="mt-2 grid grid-cols-3 gap-3">
+          @for (item of statuses; track item.value) {
+            <label
+              class="flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition"
+              [class.border-indigo-600]="form.controls.status.value === item.value"
+              [class.bg-indigo-50]="form.controls.status.value === item.value"
+              [class.text-indigo-700]="form.controls.status.value === item.value"
+              [class.border-slate-200]="form.controls.status.value !== item.value"
+              [class.text-slate-700]="form.controls.status.value !== item.value"
+              [class.hover:bg-slate-50]="form.controls.status.value !== item.value"
+            >
+              <input
+                type="radio"
+                class="sr-only"
+                formControlName="status"
+                [value]="item.value"
+              />
+              <span>{{ item.label }}</span>
+            </label>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
+      <button
+        type="button"
+        (click)="form.reset({ title: '', description: '', priority: 'medium', status: 'pending' })"
+        class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+      >
+        Reset
+      </button>
+      <button
+        type="submit"
+        [disabled]="submitting()"
+        class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {{ submitting() ? 'Creating...' : 'Create Todo' }}
+      </button>
+    </div>
+  </form>
+</section>

@@ -1,0 +1,381 @@
+<section class="mx-auto max-w-3xl">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Manage Todos</h1>
+      <p class="mt-1 text-sm text-slate-600">
+        {{ todoService.pendingCount() }} pending · {{ todoService.inProgressCount() }} in progress ·
+        {{ todoService.completedCount() }} completed
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="reload()"
+        [disabled]="todoService.loading()"
+        class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
+      >
+        {{ todoService.loading() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+      <a
+        routerLink="/create"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+      >
+        <span>+ New Todo</span>
+      </a>
+    </div>
+  </div>
+
+  @if (todoService.error(); as error) {
+    <div
+      role="alert"
+      class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+    >
+      <span>{{ error }}</span>
+      <button
+        type="button"
+        (click)="reload()"
+        class="font-semibold text-rose-900 underline underline-offset-2 hover:text-rose-950"
+      >
+        Retry
+      </button>
+    </div>
+  }
+
+  @if (todoService.totalCount() > 0) {
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div
+        class="inline-flex flex-wrap rounded-lg border border-slate-200 bg-white p-1 shadow-2xs"
+        role="tablist"
+        aria-label="Filter todos by status"
+      >
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="filter() === 'all'"
+          (click)="setFilter('all')"
+          class="rounded-md px-3 py-1.5 text-xs font-medium transition"
+          [class.bg-indigo-600]="filter() === 'all'"
+          [class.text-white]="filter() === 'all'"
+          [class.text-slate-600]="filter() !== 'all'"
+          [class.hover:text-slate-900]="filter() !== 'all'"
+        >
+          All ({{ todoService.totalCount() }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="filter() === 'pending'"
+          (click)="setFilter('pending')"
+          class="rounded-md px-3 py-1.5 text-xs font-medium transition"
+          [class.bg-indigo-600]="filter() === 'pending'"
+          [class.text-white]="filter() === 'pending'"
+          [class.text-slate-600]="filter() !== 'pending'"
+          [class.hover:text-slate-900]="filter() !== 'pending'"
+        >
+          Pending ({{ todoService.pendingCount() }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="filter() === 'inprogress'"
+          (click)="setFilter('inprogress')"
+          class="rounded-md px-3 py-1.5 text-xs font-medium transition"
+          [class.bg-indigo-600]="filter() === 'inprogress'"
+          [class.text-white]="filter() === 'inprogress'"
+          [class.text-slate-600]="filter() !== 'inprogress'"
+          [class.hover:text-slate-900]="filter() !== 'inprogress'"
+        >
+          In Progress ({{ todoService.inProgressCount() }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="filter() === 'completed'"
+          (click)="setFilter('completed')"
+          class="rounded-md px-3 py-1.5 text-xs font-medium transition"
+          [class.bg-indigo-600]="filter() === 'completed'"
+          [class.text-white]="filter() === 'completed'"
+          [class.text-slate-600]="filter() !== 'completed'"
+          [class.hover:text-slate-900]="filter() !== 'completed'"
+        >
+          Completed ({{ todoService.completedCount() }})
+        </button>
+      </div>
+
+      @if (todoService.completedCount() > 0) {
+        <button
+          type="button"
+          (click)="clearCompleted()"
+          class="text-xs font-medium text-slate-500 underline underline-offset-2 transition hover:text-rose-600"
+        >
+          Clear completed
+        </button>
+      }
+    </div>
+  }
+
+  @if (todoService.loading() && todoService.totalCount() === 0) {
+    <div
+      class="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500"
+    >
+      Loading todos from backend...
+    </div>
+  } @else if (filteredTodos().length === 0) {
+    <div
+      class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"
+    >
+      <p class="text-base font-medium text-slate-800">
+        @if (todoService.totalCount() === 0) {
+          No todos yet
+        } @else {
+          No {{ statusLabel(filter() === 'all' ? 'pending' : $any(filter())).toLowerCase() }} todos found
+        }
+      </p>
+      <p class="mt-1 text-sm text-slate-500">
+        @if (todoService.totalCount() === 0) {
+          Head over to the Create Todo page to add your first task.
+        } @else {
+          Try switching the filter or add a new todo.
+        }
+      </p>
+      <a
+        routerLink="/create"
+        class="mt-5 inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+      >
+        Create a Todo
+      </a>
+    </div>
+  } @else if (filter() === 'all') {
+    @if (activeTodos().length > 0) {
+      <div>
+        <h2 class="mb-3 text-xs font-semibold tracking-wider text-slate-500 uppercase">
+          Active ({{ activeTodos().length }})
+        </h2>
+        <ul class="space-y-3">
+          @for (todo of activeTodos(); track todo.id) {
+            <ng-container
+              [ngTemplateOutlet]="todoCard"
+              [ngTemplateOutletContext]="{ $implicit: todo }"
+            />
+          }
+        </ul>
+      </div>
+    }
+
+    @if (completedTodos().length > 0) {
+      <div [class.mt-8]="activeTodos().length > 0">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-xs font-semibold tracking-wider text-emerald-700 uppercase">
+            Completed ({{ completedTodos().length }})
+          </h2>
+        </div>
+        <ul class="space-y-3">
+          @for (todo of completedTodos(); track todo.id) {
+            <ng-container
+              [ngTemplateOutlet]="todoCard"
+              [ngTemplateOutletContext]="{ $implicit: todo }"
+            />
+          }
+        </ul>
+      </div>
+    }
+  } @else {
+    <ul class="space-y-3">
+      @for (todo of filteredTodos(); track todo.id) {
+        <ng-container
+          [ngTemplateOutlet]="todoCard"
+          [ngTemplateOutletContext]="{ $implicit: todo }"
+        />
+      }
+    </ul>
+  }
+</section>
+
+<ng-template #todoCard let-todo>
+  <li
+    class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-slate-300"
+    [class.bg-slate-50/70]="todo.status === 'completed'"
+  >
+    @if (editingId() === todo.id) {
+      <form [formGroup]="editForm" (ngSubmit)="saveEdit(todo.id)" novalidate class="space-y-3">
+        <div>
+          <label
+            [attr.for]="'edit-title-' + todo.id"
+            class="block text-xs font-medium text-slate-700"
+          >
+            Title
+          </label>
+          <input
+            [id]="'edit-title-' + todo.id"
+            type="text"
+            formControlName="title"
+            maxlength="120"
+            class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+          />
+          @if (editForm.controls.title.touched && editForm.controls.title.invalid) {
+            <p class="mt-1 text-xs text-rose-600">Title cannot be empty.</p>
+          }
+          @if (editError(); as error) {
+            <p class="mt-1 text-xs text-rose-600">{{ error }}</p>
+          }
+        </div>
+
+        <div>
+          <label
+            [attr.for]="'edit-desc-' + todo.id"
+            class="block text-xs font-medium text-slate-700"
+          >
+            Description
+          </label>
+          <textarea
+            [id]="'edit-desc-' + todo.id"
+            rows="2"
+            formControlName="description"
+            maxlength="500"
+            class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex flex-wrap items-center gap-4">
+            <div class="flex items-center gap-2">
+              <label
+                [attr.for]="'edit-priority-' + todo.id"
+                class="text-xs font-medium text-slate-700"
+              >
+                Priority:
+              </label>
+              <select
+                [id]="'edit-priority-' + todo.id"
+                formControlName="priority"
+                class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label
+                [attr.for]="'edit-status-' + todo.id"
+                class="text-xs font-medium text-slate-700"
+              >
+                Status:
+              </label>
+              <select
+                [id]="'edit-status-' + todo.id"
+                formControlName="status"
+                class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 focus:border-indigo-500 focus:outline-none"
+              >
+                @for (item of statuses; track item.value) {
+                  <option [value]="item.value">{{ item.label }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="cancelEdit()"
+              class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              [disabled]="busyId() === todo.id"
+              class="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            >
+              {{ busyId() === todo.id ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </div>
+        </div>
+      </form>
+    } @else {
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="flex min-w-0 flex-1 items-start gap-3">
+          <input
+            type="checkbox"
+            [checked]="todo.status === 'completed'"
+            (change)="toggleTodo(todo.id)"
+            [attr.aria-label]="'Mark ' + todo.title + ' as completed'"
+            class="mt-1 h-4 w-4 cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+          />
+
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3
+                class="text-sm font-semibold break-words text-slate-900"
+                [class.line-through]="todo.status === 'completed'"
+                [class.text-slate-400]="todo.status === 'completed'"
+              >
+                {{ todo.title }}
+              </h3>
+              <span
+                class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize"
+                [class]="priorityBadgeClass(todo.priority)"
+              >
+                {{ todo.priority }}
+              </span>
+              <span
+                class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                [class]="statusBadgeClass(todo.status)"
+              >
+                {{ statusLabel(todo.status) }}
+              </span>
+            </div>
+
+            @if (todo.description) {
+              <p
+                class="mt-1 text-sm whitespace-pre-line break-words text-slate-600"
+                [class.line-through]="todo.status === 'completed'"
+                [class.text-slate-400]="todo.status === 'completed'"
+              >
+                {{ todo.description }}
+              </p>
+            }
+
+            <p class="mt-2 text-xs text-slate-400">
+              Updated {{ todo.updatedAt | date: 'short' }}
+            </p>
+          </div>
+        </div>
+
+        <div class="flex shrink-0 flex-wrap items-center gap-1.5">
+          <label [attr.for]="'status-select-' + todo.id" class="sr-only">Update status</label>
+          <select
+            [id]="'status-select-' + todo.id"
+            [value]="todo.status"
+            (change)="changeStatus(todo.id, $any($event.target).value)"
+            [disabled]="busyId() === todo.id"
+            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 focus:border-indigo-500 focus:outline-none disabled:opacity-60"
+          >
+            @for (item of statuses; track item.value) {
+              <option [value]="item.value">{{ item.label }}</option>
+            }
+          </select>
+
+          <button
+            type="button"
+            (click)="startEdit(todo)"
+            [disabled]="busyId() === todo.id"
+            class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            (click)="deleteTodo(todo.id)"
+            [disabled]="busyId() === todo.id"
+            class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100 disabled:opacity-60"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    }
+  </li>
+</ng-template>
