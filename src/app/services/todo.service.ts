@@ -1,11 +1,12 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { CreateTodoInput, Todo, TodoStatus, UpdateTodoInput } from '../models/todo.model';
 
 export const TODO_API_URL = new InjectionToken<string>('TODO_API_URL', {
   providedIn: 'root',
-  factory: () => 'http://127.0.0.1:8000',
+  factory: () => environment.backend_uri,
 });
 
 @Injectable({
